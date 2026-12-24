@@ -227,6 +227,10 @@
   border: 3px solid var(--magic-purple);
   box-shadow: 0 8px 24px rgba(123, 108, 176, 0.35);
 }
+.champion-card.card-featured-sindarov .card-face {
+  border: 3px solid var(--gold);
+  box-shadow: 0 8px 24px rgba(42, 157, 143, 0.4);
+}
 
 /* Card Header (Front) - Compact and never overlapping */
 .card-top {
