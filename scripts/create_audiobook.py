@@ -508,6 +508,22 @@ STORY_CONFIG = {
             "lágrimas": "cuento54_corona_singapur.png",
             "historia": "cuento54_corona_singapur.png"
         }
+    },
+    55: {
+        "html_file": "../_site/cuentos/55-martina-vs-sindarov-y-la-dama-de-cumpleanos.html",
+        "output_video": "../assets/video/cuento_55_audiolibro.mp4",
+        "default_voice": "es-UY-ValentinaNeural",
+        "default_image": "cuento55_martina_sindarov.png",
+        "mapping": {
+            "De2": "cuento55_dama_cumpleanos.png",
+            "dama": "cuento55_dama_cumpleanos.png",
+            "Dama": "cuento55_dama_cumpleanos.png",
+            "sacrificio": "cuento55_dama_cumpleanos.png",
+            "cumpleaños": "cuento55_dama_cumpleanos.png",
+            "corona": "cuento55_dama_cumpleanos.png",
+            "campeón": "cuento55_dama_cumpleanos.png",
+            "corona mundial": "cuento55_dama_cumpleanos.png"
+        }
     }
 }
 
@@ -657,26 +673,30 @@ async def main():
             
     clips_list = []
     print(f"Generando {len(timeline)} mini-clips con voz {voice}...")
-    
-    for i, item in enumerate(timeline):
-        text = item["text"]
-        bg_name = item["image"]
-        
-        audio_file = os.path.join(TEMP_DIR, f"s{args.story}_audio_{i:03d}.mp3")
-        text_img_file = os.path.join(TEMP_DIR, f"s{args.story}_text_{i:03d}.png")
-        bg_file = os.path.join(ASSETS_DIR, bg_name)
-        clip_file = os.path.join(TEMP_DIR, f"s{args.story}_clip_{i:03d}.mp4")
-        
-        if not os.path.exists(audio_file) or os.path.getsize(audio_file) == 0:
-            await generate_tts(text, audio_file, voice)
-            
-        create_transparent_text(text, text_img_file)
-        
-        if not os.path.exists(clip_file) or os.path.getsize(clip_file) == 0:
-            render_clip(audio_file, bg_file, text_img_file, clip_file)
-            print(f"Renderizado clip {i+1}/{len(timeline)}")
-            
-        clips_list.append(clip_file)
+
+    sem = asyncio.Semaphore(4)
+
+    async def process_item(i, item):
+        async with sem:
+            text = item["text"]
+            bg_name = item["image"]
+
+            audio_file = os.path.join(TEMP_DIR, f"s{args.story}_audio_{i:03d}.mp3")
+            text_img_file = os.path.join(TEMP_DIR, f"s{args.story}_text_{i:03d}.png")
+            bg_file = os.path.join(ASSETS_DIR, bg_name)
+            clip_file = os.path.join(TEMP_DIR, f"s{args.story}_clip_{i:03d}.mp4")
+
+            if not os.path.exists(audio_file) or os.path.getsize(audio_file) == 0:
+                await generate_tts(text, audio_file, voice)
+
+            await asyncio.to_thread(create_transparent_text, text, text_img_file)
+
+            if not os.path.exists(clip_file) or os.path.getsize(clip_file) == 0:
+                await asyncio.to_thread(render_clip, audio_file, bg_file, text_img_file, clip_file)
+                print(f"Renderizado clip {i+1}/{len(timeline)}", flush=True)
+            return clip_file
+
+    clips_list = await asyncio.gather(*(process_item(i, item) for i, item in enumerate(timeline)))
 
     print("Concatenando todo...")
     concat_txt = os.path.join(TEMP_DIR, f"s{args.story}_concat.txt")

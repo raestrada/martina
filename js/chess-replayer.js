@@ -774,11 +774,15 @@
 
   // --- AUTO INITIALIZE ON PAGE LOAD ---
   function initAllReplayers() {
-    const containers = document.querySelectorAll('.chess-replayer-container');
+    const containers = document.querySelectorAll('.chess-replayer-container, .chess-replayer-widget');
     containers.forEach(container => {
-      const storyIdStr = container.getAttribute('data-story-id');
-      const storyId = parseInt(storyIdStr, 10);
-      if (storyId) {
+      let storyId = parseInt(container.getAttribute('data-story-id'), 10);
+      if (!storyId) {
+        const gameId = container.getAttribute('data-game-id') || container.id || '';
+        const match = gameId.match(/(\d+)/);
+        if (match) storyId = parseInt(match[1], 10);
+      }
+      if (storyId && STORY_GAMES[storyId]) {
         new ChessReplayer(container, storyId);
       }
     });
@@ -788,7 +792,7 @@
     jumpLinks.forEach(link => {
       link.addEventListener('click', function(e) {
         e.preventDefault();
-        const target = document.querySelector('.chess-replayer-container');
+        const target = document.querySelector('.chess-replayer-widget, .chess-replayer-container');
         if (target) {
           target.scrollIntoView({ behavior: 'smooth', block: 'center' });
         }

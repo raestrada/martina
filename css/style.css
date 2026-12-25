@@ -1599,7 +1599,8 @@ img[loading="lazy"].loaded {
 }
 
 /* === CHESS REPLAYER PREMIUM STYLES === */
-.chess-replayer-container {
+.chess-replayer-container,
+.chess-replayer-widget {
   width: 100%;
   max-width: 900px;
   margin: 2.5rem auto;
